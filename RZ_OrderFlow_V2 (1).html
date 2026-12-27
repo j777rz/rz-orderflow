@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RZ OrderFlow V2 — Control de pedidos</title>
+<style>
+:root{--bg:#0b0d0c;--panel:#141816;--panel2:#1b211e;--line:#29322d;--text:#f1f5f2;--muted:#9aa69f;--lime:#d7ff36;--red:#ff7373;--amber:#ffd166;--green:#8ee6a2}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 Inter,system-ui,Segoe UI,Arial,sans-serif}
+button,input,select,textarea{font:inherit}button{cursor:pointer}.app{display:grid;grid-template-columns:245px 1fr;min-height:100vh}
+aside{border-right:1px solid var(--line);padding:26px 17px;background:#101411}.brand{display:flex;align-items:center;gap:11px;font-weight:800;font-size:19px;letter-spacing:-.5px;margin:0 8px 35px}.logo{width:35px;height:35px;border-radius:11px;background:var(--lime);color:#101411;display:grid;place-items:center;font-weight:950}
+.nav-label{color:#718078;font-size:10px;font-weight:800;letter-spacing:1.4px;margin:24px 10px 9px}.nav button{width:100%;border:0;background:transparent;color:var(--muted);padding:12px 13px;border-radius:10px;text-align:left;margin:2px 0}.nav button.active,.nav button:hover{background:#202922;color:var(--lime)}.side-note{position:absolute;bottom:20px;width:205px;color:#77837c;font-size:11px}
+main{padding:30px clamp(18px,4vw,48px);max-width:1500px;width:100%;margin:auto}.top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:28px}.eyebrow{color:var(--lime);font-size:11px;font-weight:800;letter-spacing:1.5px}.top h1{font-size:clamp(25px,4vw,34px);letter-spacing:-1.2px;margin:4px 0}.muted{color:var(--muted)}.actions{display:flex;gap:9px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:10px 14px;border-radius:9px;font-weight:700}.btn.primary{background:var(--lime);border-color:var(--lime);color:#11170d}.btn.danger{color:var(--red)}.btn.small{padding:7px 10px;font-size:12px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin-bottom:22px}.stat,.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px}.stat{padding:17px}.stat span{color:var(--muted);font-size:12px}.stat strong{display:block;font-size:27px;margin-top:7px;letter-spacing:-.8px}.stat small{color:#77837c;font-size:11px}
+.panel{padding:18px;margin-bottom:18px}.panel-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:15px}.panel h2{font-size:16px;margin:0}.toolbar{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:14px}.field{background:#0e1210;border:1px solid var(--line);color:var(--text);padding:10px 11px;border-radius:8px;min-width:0}.toolbar .field{flex:1;min-width:180px}
+table{width:100%;border-collapse:collapse;text-align:left}th{font-size:10px;color:#849189;letter-spacing:1px;text-transform:uppercase;font-weight:800;padding:11px 9px;border-bottom:1px solid var(--line)}td{padding:13px 9px;border-bottom:1px solid #222a25;font-size:13px}tr:last-child td{border-bottom:0}.pill{display:inline-block;padding:5px 8px;border-radius:20px;font-size:10px;font-weight:800;background:#27302a;color:#d4ded7}.pill.pending{color:var(--amber);background:#39321d}.pill.confirmed{color:#9bc5ff;background:#202e42}.pill.sent{color:#d5b4ff;background:#342742}.pill.delivered{color:var(--green);background:#203629}.pill.cancelled{color:#ff9999;background:#3b2525}.empty{text-align:center;color:var(--muted);padding:35px 10px}.table-wrap{overflow:auto}
+.view{display:none}.view.active{display:block}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.form-group{display:flex;flex-direction:column;gap:6px}.form-group label{font-size:12px;color:var(--muted)}.form-group.full{grid-column:1/-1}.form-group .field{width:100%}
+.modal-back{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;padding:16px;z-index:5}.modal-back.show{display:flex}.modal{width:min(580px,100%);max-height:90vh;overflow:auto;background:#151b17;border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:0 20px 70px #0009}.modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}.modal-head h2{margin:0;font-size:19px}.close{background:transparent;border:0;color:var(--muted);font-size:24px}.modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:18px}
+.notice{font-size:11px;color:#829087;margin-top:18px;padding:12px;border:1px solid var(--line);border-radius:9px;background:#111612}.mobile-menu{display:none}
+@media(max-width:850px){.app{grid-template-columns:1fr}aside{position:static;border-right:0;border-bottom:1px solid var(--line);padding:13px 15px}.brand{margin:0 0 12px}.nav{display:flex;overflow:auto;gap:5px}.nav-label,.side-note{display:none}.nav button{white-space:nowrap;width:auto;margin:0;padding:9px 12px}.stats{grid-template-columns:repeat(2,1fr)}main{padding:22px 15px}.top{align-items:flex-start;flex-direction:column}}
+@media(max-width:520px){.stats{gap:8px}.stat{padding:13px}.stat strong{font-size:22px}.form-grid{grid-template-columns:1fr}.form-group.full{grid-column:auto}.top .actions{width:100%}.top .actions .btn{flex:1}}
+
+/* V2 refinements */
+:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
+button:disabled{opacity:.45;cursor:not-allowed}
+aside{position:sticky;top:0;height:100vh;align-self:start}
+.nav button{transition:background .16s ease,color .16s ease}
+.btn{transition:transform .14s ease,border-color .14s ease,background .14s ease}
+.btn:hover{transform:translateY(-1px);border-color:#607064}
+.btn.primary:hover{background:#e3ff69}
+.stat,.panel{box-shadow:0 8px 24px #00000012}
+.stat strong{font-variant-numeric:tabular-nums}
+.table-wrap{border-radius:9px}
+.form-group label{font-weight:650}
+.help-strip{display:flex;align-items:flex-start;gap:12px;padding:14px 16px;margin-bottom:18px;border:1px solid #3a4825;border-radius:12px;background:linear-gradient(110deg,#1a2114,#141816)}
+.help-strip .help-icon{width:30px;height:30px;flex:0 0 30px;border-radius:9px;background:var(--lime);color:#101411;display:grid;place-items:center;font-weight:900}
+.help-strip p{margin:2px 0 0;color:var(--muted);font-size:12px}
+.version-tag{font-size:10px;color:var(--lime);border:1px solid #45532a;border-radius:20px;padding:4px 8px;font-weight:800;letter-spacing:.6px}
+@media(max-width:850px){aside{position:relative;height:auto}.side-note{display:none}}
+@media(max-width:520px){.panel{padding:14px}.table-wrap{margin:0 -3px}td{padding:11px 7px}.help-strip{padding:12px}}
+
+</style>
+</head>
+<body>
+<div class="app">
+<aside>
+  <div class="brand"><div class="logo">RZ</div><div>RZ <span style="color:var(--lime)">OrderFlow</span></div></div>
+  <div class="nav-label">GESTIÓN</div>
+  <nav class="nav">
+    <button class="active" data-view="dashboard">◫ &nbsp; Resumen</button>
+    <button data-view="orders">▤ &nbsp; Pedidos</button>
+    <button data-view="clients">♙ &nbsp; Clientes</button>
+    <button data-view="products">◇ &nbsp; Productos</button>
+  </nav>
+  <div class="nav-label">DATOS</div>
+  <nav class="nav">
+    <button data-view="backup">⇅ &nbsp; Copias de seguridad</button>
+  </nav>
+  <div class="side-note">RZ ORDERFLOW V2.0<br>Los datos se guardan en este navegador.</div>
+</aside>
+<main>
+  <div class="top">
+    <div><div class="eyebrow">CENTRO DE OPERACIONES · V2.0</div><h1 id="pageTitle">Resumen</h1><div class="muted" id="pageSub">Vista general de tu operación.</div></div>
+    <div class="actions"><button class="btn" id="exportTop">↓ Exportar datos</button><button class="btn primary" id="newOrderTop">＋ Nuevo pedido</button></div>
+  </div>
+
+  <section class="view active" id="dashboard">
+    <div class="help-strip"><div class="help-icon">✓</div><div><b>Tu operación, en orden.</b><p>Registra clientes y productos, crea pedidos y actualiza su estado desde un solo lugar.</p></div><span class="version-tag">V2.0</span></div>
+    <div class="stats">
+      <div class="stat"><span>Pedidos totales</span><strong id="sTotal">0</strong><small>Registrados en el sistema</small></div>
+      <div class="stat"><span>Pendientes</span><strong id="sPending">0</strong><small>Requieren seguimiento</small></div>
+      <div class="stat"><span>Entregados</span><strong id="sDelivered">0</strong><small>Pedidos completados</small></div>
+      <div class="stat"><span>Importe registrado</span><strong id="sRevenue">$0</strong><small>No equivale a utilidad</small></div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h2>Pedidos recientes</h2><button class="btn small" data-goto="orders">Ver todos →</button></div>
+      <div class="table-wrap"><table><thead><tr><th>Pedido</th><th>Cliente</th><th>Fecha</th><th>Importe</th><th>Estado</th></tr></thead><tbody id="recentRows"></tbody></table></div>
+    </div>
+    <div class="notice">Privacidad y almacenamiento: esta versión guarda la información localmente en el navegador de este dispositivo. No hay cuentas, sincronización ni envío automático de mensajes. Exporta una copia de seguridad periódicamente.</div>
+  </section>
+
+  <section class="view" id="orders">
+    <div class="panel">
+      <div class="panel-head"><h2>Todos los pedidos</h2><button class="btn primary" id="newOrder">＋ Crear pedido</button></div>
+      <div class="toolbar"><input class="field" id="orderSearch" placeholder="Buscar pedido o cliente…"><select class="field" id="statusFilter"><option value="">Todos los estados</option><option>Pendiente</option><option>Confirmado</option><option>Enviado</option><option>Entregado</option><option>Cancelado</option></select></div>
+      <div class="table-wrap"><table><thead><tr><th>Pedido</th><th>Cliente</th><th>Fecha</th><th>Importe</th><th>Estado</th><th>Acciones</th></tr></thead><tbody id="orderRows"></tbody></table></div>
+    </div>
+  </section>
+
+  <section class="view" id="clients">
+    <div class="panel">
+      <div class="panel-head"><h2>Directorio de clientes</h2><button class="btn primary" id="newClient">＋ Añadir cliente</button></div>
+      <div class="toolbar"><input class="field" id="clientSearch" placeholder="Buscar por nombre, teléfono o correo…"></div>
+      <div class="table-wrap"><table><thead><tr><th>Cliente</th><th>Teléfono</th><th>Correo</th><th>Pedidos</th><th>Acciones</th></tr></thead><tbody id="clientRows"></tbody></table></div>
+    </div>
+  </section>
+
+  <section class="view" id="products">
+    <div class="panel">
+      <div class="panel-head"><h2>Catálogo de productos</h2><button class="btn primary" id="newProduct">＋ Añadir producto</button></div>
+      <div class="table-wrap"><table><thead><tr><th>Producto</th><th>Precio</th><th>Acciones</th></tr></thead><tbody id="productRows"></tbody></table></div>
+    </div>
+  </section>
+
+  <section class="view" id="backup">
+    <div class="panel">
+      <h2>Copias de seguridad</h2>
+      <p class="muted">Descarga tus clientes, productos y pedidos en un archivo JSON. Puedes restaurarlo en este navegador cuando lo necesites.</p>
+      <div class="actions"><button class="btn primary" id="exportBtn">↓ Descargar copia de seguridad</button><label class="btn" for="importFile">↑ Restaurar desde archivo</label><input id="importFile" type="file" accept=".json,application/json" hidden></div>
+      <div class="notice">Importar una copia reemplazará los datos actuales de este navegador. Asegúrate de exportarlos primero si quieres conservarlos.</div>
+    </div>
+  </section>
+</main>
+</div>
+
+<div class="modal-back" id="modalBack"><div class="modal"><div class="modal-head"><h2 id="modalTitle">Nuevo registro</h2><button class="close" id="closeModal">×</button></div><form id="modalForm"><div id="modalFields" class="form-grid"></div><div class="modal-actions"><button type="button" class="btn" id="cancelModal">Cancelar</button><button class="btn primary" type="submit">Guardar</button></div></form></div></div>
+<script>
+const KEY='rz_orderflow_v1';
+let db=loadDB(), modalType='', editingId=null;
+function loadDB(){try{return JSON.parse(localStorage.getItem(KEY))||{clients:[],products:[],orders:[]}}catch{return{clients:[],products:[],orders:[]}}}
+function save(){localStorage.setItem(KEY,JSON.stringify(db));render()}
+function id(){return 'RZ-'+Date.now().toString(36).toUpperCase()+'-'+Math.random().toString(36).slice(2,5).toUpperCase()}
+function money(n){return new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN'}).format(Number(n)||0)}
+function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function dateNow(){const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)}
+function statusClass(s){return ({'Pendiente':'pending','Confirmado':'confirmed','Enviado':'sent','Entregado':'delivered','Cancelado':'cancelled'})[s]||''}
+function clientName(cid){return db.clients.find(c=>c.id===cid)?.name||'Cliente eliminado'}
+function showView(v){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===v));document.querySelectorAll('[data-view]').forEach(x=>x.classList.toggle('active',x.dataset.view===v));const names={dashboard:['Resumen','Vista general de tu operación.'],orders:['Pedidos','Registra y da seguimiento a cada pedido.'],clients:['Clientes','Directorio de personas que te compran.'],products:['Productos','Catálogo y precios de referencia.'],backup:['Copias de seguridad','Protege y restaura tus datos.']};pageTitle.textContent=names[v][0];pageSub.textContent=names[v][1]}
+document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>showView(b.dataset.view));document.querySelectorAll('[data-goto]').forEach(b=>b.onclick=()=>showView(b.dataset.goto));
+function emptyRow(cols,msg){return `<tr><td colspan="${cols}" class="empty">${msg}</td></tr>`}
+function render(){
+ const total=db.orders.length,pending=db.orders.filter(o=>['Pendiente','Confirmado'].includes(o.status)).length,delivered=db.orders.filter(o=>o.status==='Entregado').length,revenue=db.orders.reduce((a,o)=>a+Number(o.total||0),0);
+ sTotal.textContent=total;sPending.textContent=pending;sDelivered.textContent=delivered;sRevenue.textContent=money(revenue);
+ const sorted=[...db.orders].sort((a,b)=>b.created.localeCompare(a.created));
+ recentRows.innerHTML=sorted.slice(0,6).map(o=>`<tr><td><b>${esc(o.code)}</b></td><td>${esc(clientName(o.clientId))}</td><td>${esc(o.date)}</td><td>${money(o.total)}</td><td><span class="pill ${statusClass(o.status)}">${esc(o.status)}</span></td></tr>`).join('')||emptyRow(5,'Aún no hay pedidos. Crea el primero para comenzar.');
+ const q=(orderSearch?.value||'').toLowerCase(),sf=statusFilter?.value||'';
+ const filtered=sorted.filter(o=>(!q||(o.code+' '+clientName(o.clientId)).toLowerCase().includes(q))&&(!sf||o.status===sf));
+ orderRows.innerHTML=filtered.map(o=>`<tr><td><b>${esc(o.code)}</b><div class="muted">${esc(o.description)}</div></td><td>${esc(clientName(o.clientId))}</td><td>${esc(o.date)}</td><td>${money(o.total)}</td><td><span class="pill ${statusClass(o.status)}">${esc(o.status)}</span></td><td><button class="btn small" onclick="editOrder('${o.id}')">Editar</button> <button class="btn small danger" onclick="removeItem('orders','${o.id}')">Eliminar</button></td></tr>`).join('')||emptyRow(6,'No hay pedidos que mostrar.');
+ const cq=(clientSearch?.value||'').toLowerCase();
+ clientRows.innerHTML=db.clients.filter(c=>(c.name+' '+c.phone+' '+c.email).toLowerCase().includes(cq)).map(c=>`<tr><td><b>${esc(c.name)}</b></td><td>${esc(c.phone||'—')}</td><td>${esc(c.email||'—')}</td><td>${db.orders.filter(o=>o.clientId===c.id).length}</td><td><button class="btn small" onclick="editClient('${c.id}')">Editar</button> <button class="btn small danger" onclick="removeItem('clients','${c.id}')">Eliminar</button></td></tr>`).join('')||emptyRow(5,'Todavía no hay clientes registrados.');
+ productRows.innerHTML=db.products.map(p=>`<tr><td><b>${esc(p.name)}</b></td><td>${money(p.price)}</td><td><button class="btn small" onclick="editProduct('${p.id}')">Editar</button> <button class="btn small danger" onclick="removeItem('products','${p.id}')">Eliminar</button></td></tr>`).join('')||emptyRow(3,'Añade productos para seleccionarlos al crear pedidos.');
+}
+function field(name,label,type='text',value='',required=false,opts=null){let el=opts?`<select class="field" name="${name}" ${required?'required':''}>${opts.map(o=>`<option value="${esc(o.value)}" ${String(o.value)===String(value)?'selected':''}>${esc(o.label)}</option>`).join('')}</select>`:`<input class="field" name="${name}" type="${type}" value="${esc(value)}" ${required?'required':''} ${type==='number'?'min="0" step="0.01"':''}>`;return `<div class="form-group"><label>${label}${required?' *':''}</label>${el}</div>`}
+function openModal(type,item=null){modalType=type;editingId=item?.id||null;modalTitle.textContent=(item?'Editar ':'Nuevo ')+({client:'cliente',product:'producto',order:'pedido'}[type]);let f='';
+ if(type==='client')f=field('name','Nombre','text',item?.name||'',true)+field('phone','Teléfono','tel',item?.phone||'')+field('email','Correo electrónico','email',item?.email||'')+`<div class="form-group full"><label>Notas</label><textarea class="field" name="notes" rows="2">${esc(item?.notes||'')}</textarea></div>`;
+ if(type==='product')f=field('name','Nombre del producto','text',item?.name||'',true)+field('price','Precio (MXN)','number',item?.price??'',true);
+ if(type==='order'){const clientOpts=db.clients.map(c=>({value:c.id,label:c.name}));const productOpts=[{value:'',label:'Producto / descripción manual'},...db.products.map(p=>({value:p.id,label:p.name+' — '+money(p.price)}))];f=field('clientId','Cliente','text',item?.clientId||'',true,clientOpts.length?clientOpts:[{value:'',label:'Primero registra un cliente'}])+field('productId','Producto','text',item?.productId||'',false,productOpts)+field('description','Descripción','text',item?.description||'')+field('quantity','Cantidad','number',item?.quantity??1,true)+field('unitPrice','Precio unitario (MXN)','number',item?.unitPrice??(item?.quantity?Number(item.total||0)/Number(item.quantity):''),true)+field('total','Importe total (MXN)','number',item?.total??'',true)+field('date','Fecha','date',item?.date||dateNow(),true)+field('status','Estado','text',item?.status||'Pendiente',true,['Pendiente','Confirmado','Enviado','Entregado','Cancelado'].map(x=>({value:x,label:x})))+`<div class="form-group full"><label>Notas</label><textarea class="field" name="notes" rows="2">${esc(item?.notes||'')}</textarea></div>`}
+ modalFields.innerHTML=f;modalBack.classList.add('show');
+}
+function closeModal(){modalBack.classList.remove('show');modalForm.reset()}
+function editClient(x){openModal('client',db.clients.find(c=>c.id===x))}function editProduct(x){openModal('product',db.products.find(c=>c.id===x))}function editOrder(x){openModal('order',db.orders.find(c=>c.id===x))}
+function removeItem(type,x){if(!confirm('¿Seguro que quieres eliminar este registro?'))return;if(type==='clients'&&db.orders.some(o=>o.clientId===x)){alert('No puedes eliminar un cliente que tiene pedidos asociados.');return}db[type]=db[type].filter(v=>v.id!==x);save()}
+newClient.onclick=()=>openModal('client');newProduct.onclick=()=>openModal('product');newOrder.onclick=()=>{if(!db.clients.length){alert('Primero registra al menos un cliente.');showView('clients');return}openModal('order')};newOrderTop.onclick=()=>newOrder.click();
+closeModal.onclick=cancelModal.onclick=closeModal;modalBack.onclick=e=>{if(e.target===modalBack)closeModal()};
+// V2: calcula el importe automáticamente al elegir producto o cambiar cantidad/precio.
+modalFields.addEventListener('input',e=>{
+ if(!['quantity','unitPrice'].includes(e.target.name))return;
+ const q=Number(modalForm.elements.quantity?.value||0);
+ const price=Number(modalForm.elements.unitPrice?.value||0);
+ if(modalForm.elements.total)modalForm.elements.total.value=(q*price).toFixed(2);
+});
+modalFields.addEventListener('change',e=>{
+ if(e.target.name!=='productId')return;
+ const product=db.products.find(p=>p.id===e.target.value);
+ if(product){
+  if(modalForm.elements.description)modalForm.elements.description.value=product.name;
+  if(modalForm.elements.unitPrice)modalForm.elements.unitPrice.value=Number(product.price||0).toFixed(2);
+  const q=Number(modalForm.elements.quantity?.value||1);
+  if(modalForm.elements.total)modalForm.elements.total.value=(q*Number(product.price||0)).toFixed(2);
+ }
+});
+modalForm.onsubmit=e=>{e.preventDefault();const data=Object.fromEntries(new FormData(modalForm).entries());let arr=modalType==='client'?'clients':modalType==='product'?'products':'orders';if(modalType==='order'){if(!data.clientId){alert('Selecciona un cliente.');return}data.quantity=Number(data.quantity);data.unitPrice=Number(data.unitPrice||0);data.total=Number(data.total);if(!Number.isFinite(data.total)||data.total<0||data.quantity<=0){alert('Revisa la cantidad y el importe del pedido.');return}data.code=editingId?(db.orders.find(o=>o.id===editingId)?.code):'ORD-'+String(Date.now()).slice(-6);data.created=editingId?(db.orders.find(o=>o.id===editingId)?.created):new Date().toISOString()}if(modalType==='product'){data.price=Number(data.price);if(!Number.isFinite(data.price)||data.price<0){alert('Introduce un precio válido.');return}}if(editingId){const i=db[arr].findIndex(x=>x.id===editingId);db[arr][i]={...db[arr][i],...data}}else db[arr].push({id:id(),...data});save();closeModal()};
+orderSearch.oninput=render;statusFilter.onchange=render;clientSearch.oninput=render;
+function exportData(){const blob=new Blob([JSON.stringify({app:'RZ OrderFlow',version:2,exportedAt:new Date().toISOString(),data:db},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='rz-orderflow-backup-'+dateNow()+'.json';a.click();URL.revokeObjectURL(a.href)}
+exportBtn.onclick=exportTop.onclick=exportData;
+importFile.onchange=async e=>{const file=e.target.files[0];if(!file)return;try{const parsed=JSON.parse(await file.text());const incoming=parsed.data||parsed;if(!Array.isArray(incoming.clients)||!Array.isArray(incoming.products)||!Array.isArray(incoming.orders))throw Error('Formato no válido');if(!confirm('Esto reemplazará los datos actuales. ¿Continuar?'))return;db=incoming;save();alert('Copia restaurada correctamente.')}catch(err){alert('No se pudo importar: '+err.message)}e.target.value=''};
+render();
+</script>
+</body></html>
